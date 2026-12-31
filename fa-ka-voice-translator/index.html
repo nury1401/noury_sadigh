@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مترجم صوتی فارسی ⇄ گرجی</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
 <style>
   body{font-family:system-ui,sans-serif;background:#f4f6fb;margin:0;padding:20px;color:#1c2333}
   .card{max-width:640px;margin:auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
@@ -72,6 +74,7 @@ if(SR){
   $('status').textContent='این مرورگر تشخیص صدا ندارد؛ از کروم استفاده کن یا تایپ کن.';
 }
 render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script>
 </body>
 </html>
