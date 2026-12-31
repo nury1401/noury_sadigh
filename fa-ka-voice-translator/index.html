@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مترجم صوتی فارسی ⇄ گرجی</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#f4f6fb;margin:0;padding:20px;color:#1c2333}
+  .card{max-width:640px;margin:auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+  h1{font-size:22px;text-align:center}
+  .langs{display:flex;gap:10px;align-items:center;justify-content:center;margin:16px 0;font-size:18px;font-weight:600}
+  button{border:0;border-radius:12px;padding:12px 18px;font-size:16px;cursor:pointer}
+  #swap{background:#e8ecf7}
+  #mic{display:block;margin:18px auto;background:#2563eb;color:#fff;font-size:18px;padding:16px 28px;border-radius:999px}
+  #mic.listening{background:#dc2626}
+  textarea{width:100%;box-sizing:border-box;border:1px solid #d5dbe8;border-radius:12px;padding:12px;font-size:17px;min-height:80px}
+  .out{background:#f0f7ee;border-radius:12px;padding:14px;font-size:19px;min-height:52px;margin-top:8px}
+  label{font-weight:600;display:block;margin-top:16px}
+  #status{text-align:center;color:#5b6577;min-height:22px}
+  .row{display:flex;gap:10px;margin-top:12px}
+  .row button{flex:1;background:#e8ecf7}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎙️ مترجم صوتی فارسی ⇄ گرجی</h1>
+  <div class="langs"><span id="fromLabel">فارسی</span><button id="swap" title="جابه‌جایی">⇄</button><span id="toLabel">ქართული</span></div>
+  <button id="mic">🎤 صحبت کن</button>
+  <div id="status"></div>
+  <label>متن شنیده‌شده (می‌توانی تایپ هم بکنی):</label>
+  <textarea id="input" placeholder="اینجا صحبت کن یا بنویس…"></textarea>
+  <div class="row"><button id="translateBtn">ترجمه کن</button><button id="speakBtn">🔊 پخش ترجمه</button></div>
+  <label>ترجمه:</label>
+  <div class="out" id="output" dir="auto"></div>
+</div>
+<script>
+const LANGS={fa:{name:'فارسی',speech:'fa-IR'},ka:{name:'ქართული',speech:'ka-GE'}};
+let from='fa',to='ka';
+const $=id=>document.getElementById(id);
+function render(){$('fromLabel').textContent=LANGS[from].name;$('toLabel').textContent=LANGS[to].name;
+  $('input').dir=from==='fa'?'rtl':'ltr';}
+$('swap').onclick=()=>{[from,to]=[to,from];render();};
+async function translate(){
+  const q=$('input').value.trim(); if(!q)return;
+  $('status').textContent='در حال ترجمه…';
+  try{
+    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl='+from+'&tl='+to+'&dt=t&q='+encodeURIComponent(q);
+    const data=await (await fetch(url)).json();
+    $('output').textContent=data[0].map(s=>s[0]).join('');
+    $('status').textContent='';
+    speak();
+  }catch(e){$('status').textContent='خطا در ترجمه؛ اتصال اینترنت را بررسی کن.';}
+}
+function speak(){
+  const t=$('output').textContent.trim(); if(!t)return;
+  const u=new SpeechSynthesisUtterance(t); u.lang=LANGS[to].speech;
+  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(to));
+  if(v)u.voice=v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+$('translateBtn').onclick=translate;
+$('speakBtn').onclick=speak;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  const rec=new SR(); rec.interimResults=true;
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('input').value=t;};
+  rec.onend=()=>{$('mic').classList.remove('listening');$('mic').textContent='🎤 صحبت کن';if($('input').value.trim())translate();};
+  rec.onerror=e=>{$('status').textContent='تشخیص صدا انجام نشد ('+e.error+'). می‌توانی تایپ کنی.';};
+  $('mic').onclick=()=>{rec.lang=LANGS[from].speech;$('mic').classList.add('listening');$('mic').textContent='🔴 گوش می‌دهم…';rec.start();};
+}else{
+  $('mic').disabled=true;
+  $('status').textContent='این مرورگر تشخیص صدا ندارد؛ از کروم استفاده کن یا تایپ کن.';
+}
+render();
+</script>
+</body>
+</html>
